@@ -51,3 +51,47 @@ export const endSession = (sessionId) =>
         method: 'POST',
         body: JSON.stringify({}),
     })
+
+/**
+ * Submit an NPS score (0–10) for an ended session.
+ * Returns { id, sessionId, score, comment, category, createdAt } — category is promoter / passive / detractor.
+ */
+export const submitNps = (sessionId, userId, {score, comment}) =>
+    request(`/api/sessions/${sessionId}/nps`, {
+        method: 'POST',
+        body: JSON.stringify({userId, score, ...(comment && {comment})}),
+    })
+
+/**
+ * Rate a single AI reply. `rating` is a short label (≤ 10 characters), e.g. "helpful" or "unhelpful".
+ * Re-rating the same message replaces the earlier rating.
+ */
+export const rateMessage = (sessionId, messageId, userId, {rating, ratingCategory, ratingComment}) =>
+    request(`/api/sessions/${sessionId}/messages/${messageId}/rate`, {
+        method: 'POST',
+        body: JSON.stringify({
+            userId,
+            rating,
+            ...(ratingCategory && {ratingCategory}),
+            ...(ratingComment && {ratingComment}),
+        }),
+    })
+
+/** List the rated messages in a session: { items: [{ messageId, rating, ... }], pagination } */
+export const listMessageRatings = (sessionId) => request(`/api/sessions/${sessionId}/message-ratings`)
+
+/**
+ * Submit standalone feedback (not tied to a session). AskVERA opens a support ticket for it.
+ * Returns { id, ticketNumber, category, message, createdAt }.
+ */
+export const submitFeedback = ({category, message, userId, contactName, contactEmail}) =>
+    request('/api/feedback', {
+        method: 'POST',
+        body: JSON.stringify({
+            category,
+            message,
+            ...(userId && {userId}),
+            ...(contactName && {contactName}),
+            ...(contactEmail && {contactEmail}),
+        }),
+    })

@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
-import {convertToLive, endSession, getSession, sendMessage, uploadImage} from '../api'
+import {convertToLive, endSession, getSession, listMessageRatings, rateMessage, sendMessage, uploadImage} from '../api'
 import MessageBubble from './MessageBubble'
+import NpsRating from './NpsRating'
 
 const BASE = import.meta.env.VITE_SERVER_URL || 'http://localhost:3001'
 // Convert http(s) → ws(s) for the WebSocket URL
@@ -12,7 +13,7 @@ const POLL_MS = 2500
 const isAiSession = (type) => type === 'channel' || type === 'vendor'
 const isLiveSession = (type) => type === 'live' || type === 'convertedToLive'
 
-export default function ChatWindow({session, onNewChat}) {
+export default function ChatWindow({session, onNewChat, onFeedback}) {
     const [messages, setMessages] = useState([])
     const [sessionType, setSessionType] = useState(null)
     const [vetName, setVetName] = useState(null)
@@ -22,6 +23,8 @@ export default function ChatWindow({session, onNewChat}) {
     const [converting, setConverting] = useState(false)
     const [ending, setEnding] = useState(false)
     const [ended, setEnded] = useState(false)
+    // messageId → 'helpful' | 'unhelpful'
+    const [ratings, setRatings] = useState({})
     const fileInputRef = useRef(null)
     const bottomRef = useRef(null)
     const timerRef = useRef(null)
@@ -31,6 +34,8 @@ export default function ChatWindow({session, onNewChat}) {
             data.messages.map((m) => ({
                 id: m.id,
                 role: m.isVendorResponse ? 'vet' : 'user',
+                // isAI is true for VERA's replies and false for a live vet's
+                isAI: Boolean(m.isAI),
                 text: m.message,
                 authorName: m.authorName ?? null,
                 outputURL: m.outputURL ?? null,
@@ -39,10 +44,10 @@ export default function ChatWindow({session, onNewChat}) {
         )
         if (data.chatSessionType) setSessionType(data.chatSessionType)
 
-        // Detect the live vet's name from the first vendor message that has an authorName
-        // in a live session (authorName distinguishes a real vet from the AI bot)
+        // Detect the live vet's name from the first non-AI vendor message in a live session
+        // (AI replies also carry an authorName, so isAI is what tells them apart)
         if (data.chatSessionType === 'live' || data.chatSessionType === 'convertedToLive') {
-            const liveVetMsg = data.messages.find((m) => m.isVendorResponse && m.authorName)
+            const liveVetMsg = data.messages.find((m) => m.isVendorResponse && !m.isAI && m.authorName)
             if (liveVetMsg?.authorName) setVetName(liveVetMsg.authorName)
         }
     }
@@ -88,6 +93,11 @@ export default function ChatWindow({session, onNewChat}) {
                 timerRef.current = setInterval(loadMessages, POLL_MS)
             }
         }
+
+        // Load any ratings already given in this session so the thumbs show them
+        listMessageRatings(session.sessionId)
+            .then(({items}) => setRatings(Object.fromEntries(items.map((r) => [r.messageId, r.rating]))))
+            .catch((err) => console.error('Failed to load message ratings:', err))
 
         return () => {
             ws.close()
@@ -172,6 +182,19 @@ export default function ChatWindow({session, onNewChat}) {
         }
     }
 
+    const handleRate = async (messageId, rating) => {
+        const previous = ratings[messageId]
+        // Show the choice right away; roll back if the API rejects it
+        setRatings((r) => ({...r, [messageId]: rating}))
+        try {
+            await rateMessage(session.sessionId, messageId, session.userId, {rating})
+        } catch (err) {
+            console.error('Failed to rate message:', err)
+            // Roll back only if no newer choice has replaced this one meanwhile
+            setRatings((r) => (r[messageId] === rating ? {...r, [messageId]: previous} : r))
+        }
+    }
+
     const handleNewChat = async () => {
         if (!ended) {
             try {
@@ -215,6 +238,9 @@ export default function ChatWindow({session, onNewChat}) {
                     )}
                 </div>
                 <div className="chat-header-actions">
+                    <button className="btn-feedback" onClick={onFeedback}>
+                        Feedback
+                    </button>
                     {!ended && (
                         <button className="btn-end" onClick={handleEndChat} disabled={ending}>
                             {ending ? 'Ending…' : 'End Chat'}
@@ -229,7 +255,13 @@ export default function ChatWindow({session, onNewChat}) {
             {/* ── Messages ── */}
             <main className="chat-messages">
                 {messages.map((msg) => (
-                    <MessageBubble key={msg.id} message={msg} />
+                    <MessageBubble
+                        key={msg.id}
+                        message={msg}
+                        rating={ratings[msg.id]}
+                        // Only AI replies can be rated
+                        onRate={msg.isAI ? (r) => handleRate(msg.id, r) : undefined}
+                    />
                 ))}
 
                 {/* Typing indicator — visible while waiting for a reply */}
@@ -251,8 +283,8 @@ export default function ChatWindow({session, onNewChat}) {
                 <div ref={bottomRef} />
             </main>
 
-            {/* ── Live vet CTA — shown when session is AI type ── */}
-            {ai && (
+            {/* ── Live vet CTA — shown while an AI session is still open ── */}
+            {ai && !ended && (
                 <div className="live-cta">
                     <span>Want to speak with a live veterinarian?</span>
                     <button className="btn-live" onClick={handleConvertToLive} disabled={converting}>
@@ -274,6 +306,9 @@ export default function ChatWindow({session, onNewChat}) {
                     )}
                 </div>
             )}
+
+            {/* ── NPS survey — shown once the session has ended ── */}
+            {ended && <NpsRating sessionId={session.sessionId} userId={session.userId} />}
 
             {/* ── Ended banner ── */}
             {ended && (

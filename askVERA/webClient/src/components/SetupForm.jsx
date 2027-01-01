@@ -3,7 +3,7 @@ import {startSession} from '../api'
 
 const SPECIES = ['Dog', 'Cat', 'Bird', 'Rabbit', 'Hamster', 'Reptile', 'Other']
 
-export default function SetupForm({onStart}) {
+export default function SetupForm({onStart, onFeedback}) {
     const [form, setForm] = useState({
         firstName: '',
         lastName: '',
@@ -153,6 +153,13 @@ export default function SetupForm({onStart}) {
                         )}
                     </button>
                 </form>
+
+                <p className="setup-footer">
+                    Questions or suggestions?{' '}
+                    <button type="button" className="btn-link" onClick={onFeedback}>
+                        Send feedback
+                    </button>
+                </p>
             </div>
         </div>
     )

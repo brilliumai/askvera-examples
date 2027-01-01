@@ -40,19 +40,24 @@ yarn dev               # open http://localhost:5173
 | Chat window | Opening question appears immediately; typing indicator shows while waiting                     |
 | WebSocket   | Client connects to `ws://server/ws?sessionId=<id>`; server pushes new messages live            |
 | Follow-up   | User types in the input bar and sends additional questions                                     |
+| Rate        | 👍 / 👎 under each AI reply; the choice stays highlighted                                      |
+| End Chat    | Closes the session and shows the NPS survey (0–10 + optional comment)                          |
+| Feedback    | Header button (or "Send feedback" on the setup form) opens a form that returns a ticket number |
 | New Chat    | Clears state and returns to the setup form                                                     |
 
 ## File overview
 
 ```
 src/
-├── App.jsx                  State machine (setup → chat)
-├── api.js                   Fetch helpers for the server's three endpoints
+├── App.jsx                  State machine (setup → chat) + feedback modal
+├── api.js                   Fetch helpers for the example server's routes
 ├── index.css                All styles — no CSS framework needed
 └── components/
     ├── SetupForm.jsx        Onboarding form
-    ├── ChatWindow.jsx       Live chat (WebSocket primary, polling fallback) + send
-    └── MessageBubble.jsx    Single message (user or vet)
+    ├── ChatWindow.jsx       Live chat (WebSocket primary, polling fallback) + send + ratings
+    ├── MessageBubble.jsx    Single message (user or vet), thumbs up/down on AI replies
+    ├── NpsRating.jsx        NPS survey shown after the session ends
+    └── FeedbackForm.jsx     Feedback modal → support ticket
 ```
 
 ## Environment variables
@@ -76,6 +81,9 @@ npm test               # yarn: yarn test
 
 # Run with visible browser
 npm run test:headed    # yarn: yarn test:headed
+
+# UI tests for NPS, ratings and feedback: stubbed server, only `npm run dev` needed
+npx playwright test tests/feedback-ui.spec.js
 ```
 
 See the [parent README](../README.md#running-tests) for more details.
