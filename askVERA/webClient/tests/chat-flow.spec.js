@@ -176,4 +176,83 @@ test.describe('AskVERA Example App', () => {
         await expect(page.locator('h1')).toHaveText('Ask VERA')
         await expect(page.locator('.chat-header')).not.toBeVisible()
     })
+
+    // ── NPS, message ratings and feedback (need a real example server + AskVERA credentials) ──
+
+    /** Fill the setup form and wait for the chat window. Returns nothing; the session lives in the UI. */
+    const startChat = async (page, firstName, question) => {
+        const suffix = uniqueSuffix()
+        await page.goto('/')
+        await page.fill('#firstName', firstName)
+        await page.fill('#lastName', 'Tester')
+        await page.fill('#email', `test-${suffix}@howaya.net`)
+        await page.fill('#postalCode', '90210')
+        await page.fill('#petName', `Max${suffix}`)
+        await page.selectOption('#species', 'Dog')
+        await page.fill('#birthDate', '2020-05-01')
+        await page.fill('#question', question)
+        await page.click('button[type="submit"]')
+        await expect(page.locator('.chat-header')).toBeVisible({timeout: 30_000})
+    }
+
+    test('NPS: end the chat, submit a score, see the thank-you', async ({page}) => {
+        await startChat(page, 'Nps', 'How often should I walk my dog?')
+
+        await page.click('.btn-end')
+        await expect(page.locator('.live-cta-ended')).toBeVisible({timeout: 15_000})
+        await expect(page.locator('.nps-card')).toBeVisible()
+
+        const npsResponse = page.waitForResponse((r) => r.url().endsWith('/nps') && r.request().method() === 'POST')
+        await page.getByRole('radio', {name: '10'}).click()
+        await page.getByLabel('NPS comment').fill('Fast, clear answer.')
+        await page.click('.nps-card button[type="submit"]')
+
+        const res = await npsResponse
+        expect(res.ok()).toBe(true)
+        const body = await res.json()
+        expect(body.score).toBe(10)
+        expect(body.category).toBe('promoter')
+        await expect(page.locator('.nps-done')).toBeVisible()
+    })
+
+    test('message rating: rate the AI reply, then find it in the ratings list', async ({page}) => {
+        await startChat(page, 'Rating', 'What human foods are toxic to dogs?')
+
+        // Wait for the AI's reply (AI replies up to ~45 s)
+        const helpful = page.locator('.msg-vet').first().getByRole('button', {name: 'Helpful', exact: true})
+        await expect(helpful).toBeVisible({timeout: 45_000})
+
+        const rateResponse = page.waitForResponse((r) => r.url().endsWith('/rate') && r.request().method() === 'POST')
+        await helpful.click()
+        const res = await rateResponse
+        expect(res.ok()).toBe(true)
+        const rating = await res.json()
+        expect(rating.rating).toBe('helpful')
+        await expect(helpful).toHaveAttribute('aria-pressed', 'true')
+
+        // The rating shows up in GET /api/sessions/:id/message-ratings
+        const list = await page.request.get(`${SERVER_URL}/api/sessions/${rating.sessionId}/message-ratings`)
+        expect(list.ok()).toBe(true)
+        const {items} = await list.json()
+        expect(items).toEqual(
+            expect.arrayContaining([expect.objectContaining({messageId: rating.messageId, rating: 'helpful'})]),
+        )
+    })
+
+    test('feedback: submit from the setup screen and get a ticket number', async ({page}) => {
+        await page.goto('/')
+        await page.getByRole('button', {name: 'Send feedback'}).click()
+
+        const dialog = page.getByRole('dialog', {name: 'Send feedback'})
+        await dialog.getByLabel('Category').selectOption('General Feedback')
+        await dialog.getByLabel('Message').fill(`Playwright example-app feedback test ${uniqueSuffix()}`)
+
+        const feedbackResponse = page.waitForResponse((r) => r.url().endsWith('/api/feedback'))
+        await dialog.getByRole('button', {name: 'Send feedback'}).click()
+        const res = await feedbackResponse
+        expect(res.ok()).toBe(true)
+        const {ticketNumber} = await res.json()
+        expect(typeof ticketNumber).toBe('number')
+        await expect(dialog.locator('.feedback-ticket')).toHaveText(`Ticket #${ticketNumber}`)
+    })
 })

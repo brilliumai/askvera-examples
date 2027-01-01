@@ -1,0 +1,15 @@
+# ENG-3913 / ENG-3941: Socket checks each new or updated npm package on a pull request for what it actually does
+# (malware, typosquats, hijacked versions, install scripts, network or shell access, obfuscated code, new maintainer).
+# The block and warn rules are Socket's default org policy (custom policies are Enterprise-only); issueRules here is
+# deprecated, so this file only switches the GitHub App on for this repo. Every ignore added below needs a comment
+# giving the reason.
+version: 2
+
+# No triggerPaths or projectIgnorePaths: Socket's defaults scan every manifest (askVERA/server, askVERA/webClient,
+# partner-integration), including any added later.
+githubApp:
+    enabled: true
+    # The PR check run that blocks or warns, and is made a required check on main
+    pullRequestAlertsEnabled: true
+    dependencyOverviewEnabled: true
+    projectReportsEnabled: true

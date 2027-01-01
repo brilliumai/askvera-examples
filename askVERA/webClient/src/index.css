@@ -322,6 +322,16 @@
     gap: 12px;
 }
 
+/* The header's translucent button is invisible on the light ended banner */
+.live-cta-ended .btn-new {
+    background: var(--green-700);
+    border-color: var(--green-700);
+}
+
+.live-cta-ended .btn-new:hover {
+    background: var(--green-900);
+}
+
 /* ── Messages area ───────────────────────────────────────────────────────── */
 .chat-messages {
     flex: 1;
@@ -660,6 +670,250 @@
 .spinner-muted {
     border-color: rgba(107, 114, 128, 0.25);
     border-top-color: var(--text-muted);
+}
+
+/* ── Message rating (thumbs up/down on AI replies) ──────────────────────── */
+.msg-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.msg-user .msg-meta {
+    justify-content: flex-end;
+}
+
+.msg-rating {
+    display: inline-flex;
+    gap: 2px;
+}
+
+.btn-rate {
+    padding: 1px 5px;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: var(--r-full);
+    font-size: 12px;
+    line-height: 1.4;
+    cursor: pointer;
+    filter: grayscale(1);
+    opacity: 0.55;
+    transition:
+        opacity 0.15s,
+        filter 0.15s;
+}
+
+.btn-rate:hover,
+.btn-rate:focus-visible {
+    opacity: 1;
+}
+
+.btn-rate-selected {
+    filter: none;
+    opacity: 1;
+    background: var(--green-100);
+    border-color: var(--green-300);
+    cursor: default;
+}
+
+/* ── NPS survey ──────────────────────────────────────────────────────────── */
+.nps-card {
+    padding: 14px 20px;
+    border-top: 1px solid var(--green-100);
+    background: var(--surface);
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.nps-question {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.nps-scores {
+    display: grid;
+    grid-template-columns: repeat(11, 1fr);
+    gap: 4px;
+}
+
+.nps-score {
+    padding: 6px 0;
+    background: var(--surface);
+    color: var(--text);
+    border: 1.5px solid var(--border);
+    border-radius: var(--r-sm);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+        border-color 0.15s,
+        background 0.15s;
+}
+
+.nps-score:hover:not(:disabled) {
+    border-color: var(--green-600);
+}
+
+.nps-score-selected {
+    background: var(--green-700);
+    border-color: var(--green-700);
+    color: #fff;
+}
+
+.nps-scale {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.nps-comment {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--r-sm);
+    font: inherit;
+    font-size: 13px;
+    resize: vertical;
+    outline: none;
+}
+
+.nps-comment:focus {
+    border-color: var(--green-600);
+}
+
+.nps-done {
+    text-align: center;
+    font-size: 14px;
+    color: var(--green-700);
+    font-weight: 500;
+}
+
+/* Shared primary button for the NPS and feedback forms */
+.btn-submit {
+    align-self: flex-end;
+    padding: 8px 18px;
+    background: var(--green-700);
+    color: #fff;
+    border: none;
+    border-radius: var(--r-full);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.btn-submit:hover:not(:disabled) {
+    background: var(--green-900);
+}
+
+.btn-submit:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* ── Feedback form (modal) ───────────────────────────────────────────────── */
+.btn-feedback {
+    padding: 7px 14px;
+    background: none;
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: var(--r-full);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+    white-space: nowrap;
+}
+
+.btn-feedback:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.setup-footer {
+    margin-top: 16px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.btn-link {
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    color: var(--green-700);
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 24, 39, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 10;
+}
+
+.modal {
+    width: 100%;
+    max-width: 460px;
+    background: var(--surface);
+    border-radius: var(--r);
+    box-shadow: var(--shadow-lg);
+    padding: 22px 24px;
+}
+
+.modal .setup-form {
+    display: flex;
+    flex-direction: column;
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+.modal-header h2 {
+    font-size: 17px;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    font-size: 24px;
+    line-height: 1;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.feedback-done {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+}
+
+.feedback-done .btn-submit {
+    align-self: center;
+}
+
+.feedback-ticket {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--green-700);
 }
 
 /* ── Responsive ──────────────────────────────────────────────────────────── */

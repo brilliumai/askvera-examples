@@ -130,7 +130,8 @@ The project includes Playwright end-to-end tests that exercise the full chat flo
 
 ### Prerequisites
 
-- **Both servers must be running** (server on port 3001, web client on port 5173)
+- **Both servers must be running** (server on port 3001, web client on port 5173) for `chat-flow.spec.js` and `websocket.spec.js`, which talk to the real AskVERA API
+- `feedback-ui.spec.js` stubs the example server, so it only needs the web client (`npm run dev`) and no credentials: `npx playwright test tests/feedback-ui.spec.js`
 - Playwright browsers must be installed (one-time setup)
 
 ### Setup
@@ -172,6 +173,10 @@ npm run test:headed    # yarn: yarn test:headed
 | WS connects and receives events | Example server WebSocket delivers `session.update` events                 |
 | WS rejects without sessionId    | Server closes connection with code 4000 if sessionId missing              |
 | Browser uses WS not polling     | Verifies the chat window opens a WebSocket connection                     |
+| NPS after End Chat              | End chat → pick a score → submitted, returns category `promoter`          |
+| Message rating                  | 👍 an AI reply → rating saved and listed in `message-ratings`             |
+| Feedback form                   | Submit feedback from the setup screen → shows the returned ticket number  |
+| Feedback UI (stubbed)           | Thumbs only on AI replies, rating rollback on error, exact request bodies |
 
 ---
 
@@ -184,7 +189,33 @@ npm run test:headed    # yarn: yarn test:headed
 5. User can send follow-up messages
 6. User can attach images via the paperclip button (see **Image uploads** below)
 7. User can request a **live vet** — session escalates from AI to a real veterinarian
-8. **End Chat** closes the session; **+ New Chat** starts a fresh one
+8. User can rate each AI reply 👍 / 👎 (see **NPS, ratings and feedback** below)
+9. **End Chat** closes the session and shows the NPS survey; **+ New Chat** starts a fresh one
+10. **Feedback** (chat header, or "Send feedback" on the setup screen) opens a support-ticket form
+
+---
+
+## NPS, ratings and feedback
+
+Three ways to collect feedback (NPS, message ratings and a feedback form), each proxied through the example server:
+
+| Feature        | Where it appears                                           | Server route                                      | Body                                                          |
+| -------------- | ---------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------- |
+| NPS survey     | After **End Chat** (`NpsRating.jsx`)                       | `POST /api/sessions/:id/nps`                      | `{ userId, score: 0–10, comment? }`                           |
+| Message rating | 👍 / 👎 under each AI reply (`MessageBubble.jsx`)          | `POST /api/sessions/:id/messages/:messageId/rate` | `{ userId, rating: "helpful" \| "unhelpful" }`                |
+| Rating list    | Loaded when the chat opens, so earlier ratings stay shown  | `GET /api/sessions/:id/message-ratings`           | —                                                             |
+| Feedback form  | **Feedback** button / "Send feedback" (`FeedbackForm.jsx`) | `POST /api/feedback`                              | `{ category, message, userId?, contactName?, contactEmail? }` |
+
+- **NPS** returns a `category`: `promoter` (9–10), `passive` (7–8) or `detractor` (0–6). The survey thanks the user accordingly.
+- **Message ratings** are one per user per message: rating again replaces the earlier rating. Only AI replies (`isAI: true` on the message) are rateable, not a live vet's. The UI highlights the choice right away and rolls it back if the API rejects it.
+- **Feedback** isn't tied to a session. AskVERA opens a support ticket and returns its `ticketNumber`. `category` should be a managed ticket category (`General Feedback`, `Bug Report`, `Feature Request`); anything else falls back to `General Feedback`.
+
+```js
+submitNps(sessionId, userId, {score, comment})
+rateMessage(sessionId, messageId, userId, {rating}) // rating: 'helpful' | 'unhelpful'
+listMessageRatings(sessionId) // { items: [{ messageId, rating, ... }], pagination }
+submitFeedback({category, message, userId, contactName, contactEmail}) // { ticketNumber, ... }
+```
 
 ---
 
