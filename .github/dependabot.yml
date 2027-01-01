@@ -1,0 +1,44 @@
+# ENG-3941 (ENG-3913): cooldown holds back brand-new releases for 7 days. npm has no minimum-package-age setting
+# (Yarn 4's npmMinimalAgeGate), so this cooldown plus the Socket PR check are the age gate here.
+# Security updates are not delayed by cooldown.
+# main is the only branch in this repo. There are no lockfiles on purpose (see README "Dependency security"),
+# so Dependabot updates the version ranges in each package.json.
+version: 2
+updates:
+    - package-ecosystem: npm
+      directories:
+          - /askVERA/server
+          - /askVERA/webClient
+          - /partner-integration
+      schedule:
+          interval: weekly
+          day: monday
+      open-pull-requests-limit: 10
+      target-branch: main
+      cooldown:
+          default-days: 7
+      labels:
+          - dependencies
+      ignore:
+          - dependency-name: '*'
+            update-types: ['version-update:semver-major']
+      groups:
+          minor-and-patch:
+              patterns:
+                  - '*'
+              update-types:
+                  - minor
+                  - patch
+
+    - package-ecosystem: github-actions
+      directory: /
+      schedule:
+          interval: weekly
+          day: monday
+      open-pull-requests-limit: 5
+      target-branch: main
+      cooldown:
+          default-days: 7
+      labels:
+          - dependencies
+          - ci

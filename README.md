@@ -61,6 +61,17 @@ These examples are designed for **local development and learning**. Before deplo
 
 See the [askVERA README — Production considerations](./askVERA/README.md#production-considerations) for a full checklist.
 
+## Dependency security
+
+- **No lockfiles, on purpose.** These are samples you copy into your own project, so `npm install` resolves current versions from each `package.json` range and you own your lockfile. Release zips never include one.
+- **Package checks on every change.** Each pull request to this repo runs Socket's package check, which blocks malware, typosquats and hijacked versions. Dependabot proposes updates only after a release is 7 days old; security fixes aren't delayed.
+- **npm has no minimum-age setting.** Yarn 4 can refuse packages younger than N days (`npmMinimalAgeGate`), but npm can't. If you want the same protection when installing these examples, pin to a date and verify registry signatures:
+
+    ```bash
+    npm install --before="$(date -v-7d +%Y-%m-%d 2>/dev/null || date -d '7 days ago' +%Y-%m-%d)"
+    npm audit signatures
+    ```
+
 ## Releases
 
 Each release publishes a versioned zip to S3:

@@ -34,5 +34,7 @@ Thumbs.db
 # Private files (secrets, keys)
 private/
 
-# Claude Code
-.claude/
+# Claude Code — personal/session files only
+.claude/settings.local.json
+.claude/projects/
+.mcp.json
